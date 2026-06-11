@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AMM Document Finder</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@100;300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root { color-scheme: light;
+    --white:#FFFFFF; --sand:#E5E0D9; --sand-light:#F2EFEB; --sand-dark:#D8D2C9;
+    --black:#000000; --gray:#807A70; --gray-d:#504A40;
+    --red:#A32D2D; --redbg:#FCEBEB; --amber:#854F0B; --amberbg:#FAEEDA; --green:#0F6E56; --greenbg:#E1F5EE; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'Archivo',-apple-system,BlinkMacSystemFont,sans-serif; font-weight:300; background:var(--sand-light); color:var(--black); padding:18px; }
+  .wrap { max-width:880px; margin:0 auto; }
+  .card { background:var(--white); border:1px solid var(--sand-dark); border-radius:10px; padding:20px; }
+  .head { display:flex; align-items:center; gap:11px; margin-bottom:18px; }
+  .head .eyebrow { font-size:10px; letter-spacing:0.14em; text-transform:uppercase; color:var(--gray); }
+  .head h1 { font-size:19px; font-weight:500; }
+  .head .mark { width:30px; height:30px; border-radius:6px; background:var(--black); color:var(--white); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; letter-spacing:0.05em;}
+  label { display:block; font-size:13px; color:var(--gray-d); margin-bottom:6px; font-weight:400; }
+  input[type=text], input[type=date] { width:100%; height:38px; padding:0 12px; border:1px solid var(--black); border-radius:6px; font-family:inherit; font-size:14px; font-weight:300; outline:none; background:var(--white); margin-bottom:14px; }
+  input:focus { border-color:#534AB7; box-shadow:0 0 0 2px rgba(83,74,183,0.16); }
+  .seg { display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap; }
+  .seg button { flex:1; min-width:120px; height:38px; border:1px solid var(--sand-dark); background:var(--white); border-radius:6px; font-family:inherit; font-size:13px; font-weight:400; cursor:pointer; }
+  .seg button.on { background:var(--black); color:var(--white); border-color:var(--black); font-weight:500; }
+  .hint { font-size:12px; color:var(--gray); margin-bottom:14px; }
+  .row { display:flex; gap:16px; flex-wrap:wrap; align-items:flex-end; margin-bottom:16px; }
+  .row > div { flex:1; min-width:200px; }
+  .chk { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--gray-d); padding-bottom:8px; }
+  .go { width:100%; height:44px; background:var(--black); color:var(--white); border:none; border-radius:6px; font-family:inherit; font-size:14px; font-weight:500; cursor:pointer; letter-spacing:0.03em; }
+  .go:disabled { opacity:0.55; cursor:default; }
+  .ex { margin-top:14px; border-top:1px solid var(--sand); padding-top:12px; }
+  .ex .lbl { font-size:12px; color:var(--gray); margin-bottom:8px; }
+  .ex button { font-size:12px; font-family:inherit; border:1px solid var(--sand-dark); background:var(--white); border-radius:16px; padding:5px 12px; cursor:pointer; margin-right:8px; }
+  #out { margin-top:18px; }
+  .pkg { background:var(--white); border:1px solid var(--sand-dark); border-radius:10px; padding:20px; margin-top:14px; }
+  .pkg h2 { font-size:16px; font-weight:500; margin:18px 0 8px; }
+  .pkg h2:first-child { margin-top:0; }
+  .meta { font-size:12px; color:var(--gray-d); line-height:1.6; margin-bottom:6px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; margin-top:6px; }
+  th { text-align:left; font-size:10px; text-transform:uppercase; letter-spacing:0.1em; color:var(--gray); padding:6px 8px; border-bottom:1px solid var(--sand-dark); font-weight:700; }
+  td { padding:7px 8px; border-bottom:1px solid var(--sand-light); vertical-align:top; font-weight:300; }
+  .pill { display:inline-block; padding:2px 9px; border-radius:14px; font-size:10px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; }
+  .p-rel { background:var(--black); color:var(--white); }
+  .p-iw { background:var(--white); color:var(--gray-d); border:1px solid var(--sand-dark); }
+  .p-ob { background:transparent; color:var(--gray); border:1px dashed var(--gray); text-decoration:line-through; }
+  .alert { border-radius:8px; padding:12px 14px; margin-bottom:10px; font-size:13px; line-height:1.5; }
+  .a-red { background:var(--redbg); color:var(--red); border:1px solid #F0995; }
+  .a-amber { background:var(--amberbg); color:var(--amber); }
+  .a-red b, .a-amber b { font-weight:700; }
+  .status { font-size:13px; color:var(--gray-d); padding:14px; text-align:center; }
+  .spin { display:inline-block; width:14px; height:14px; border:2px solid var(--sand-dark); border-top-color:var(--black); border-radius:50%; animation:sp 0.7s linear infinite; vertical-align:-2px; margin-right:7px; }
+  @keyframes sp { to { transform:rotate(360deg); } }
+  .fallback { background:var(--sand-light); border:1px solid var(--sand-dark); border-radius:8px; padding:14px; margin-top:12px; }
+  .fallback textarea { width:100%; min-height:80px; font-family:'Archivo',monospace; font-size:12px; padding:10px; border:1px solid var(--sand-dark); border-radius:6px; margin-top:8px; resize:vertical; }
+  .copybtn { margin-top:8px; font-family:inherit; font-size:12px; font-weight:500; border:1px solid var(--black); background:var(--white); border-radius:6px; padding:7px 14px; cursor:pointer; }
+  .candidates button { display:block; width:100%; text-align:left; font-family:inherit; font-size:13px; border:1px solid var(--sand-dark); background:var(--white); border-radius:6px; padding:9px 12px; margin-bottom:7px; cursor:pointer; }
+  .candidates button:hover { background:var(--sand-light); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="head">
+      <div class="mark">A</div>
+      <div>
+        <div class="eyebrow">Teamcenter · live</div>
+        <h1>AMM Document Finder</h1>
+      </div>
+    </div>
+
+    <label for="part">Part name or number</label>
+    <input type="text" id="part" placeholder="e.g. Spinner Install  or  T008578-001" autocomplete="off" />
+
+    <label>Applicability</label>
+    <div class="seg" id="seg">
+      <button type="button" data-cfg="Mid 1.0" class="on">Mid 1.0</button>
+      <button type="button" data-cfg="Mid 1.1">Mid 1.1</button>
+      <button type="button" data-cfg="Specific SN">Specific SN</button>
+    </div>
+    <input type="text" id="sn" placeholder="Serial number, e.g. SN03 or SN101" autocomplete="off" />
+    <div class="hint">Mid 1.0 = SN001–SN007 (SN01–SN07 / T01–T07) &nbsp;·&nbsp; Mid 1.1 = SN101 and up</div>
+
+    <div class="row">
+      <div>
+        <label for="since">Flag change notices released after <span style="color:var(--gray)">(optional)</span></label>
+        <input type="date" id="since" />
+      </div>
+      <label class="chk"><input type="checkbox" id="bom" checked /> Include BOM child parts</label>
+    </div>
+
+    <button type="button" class="go" id="go">Find documents</button>
+
+    <div class="ex">
+      <div class="lbl">Quick start</div>
+      <button type="button" class="exb" data-part="T008578-001" data-cfg="Mid 1.0">Spinner Install CW (T008578)</button>
+      <button type="button" class="exb" data-part="T008580-001" data-cfg="Mid 1.0">Lift spinner (T008580)</button>
+    </div>
+  </div>
+
+  <div id="out"></div>
+</div>
+
+<script>
+(function(){
+  var cfg = "Mid 1.0";
+  var seg = document.getElementById('seg');
+  seg.querySelectorAll('button').forEach(function(b){
+    b.addEventListener('click', function(){
+      cfg = b.getAttribute('data-cfg');
+      seg.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x===b); });
+    });
+  });
+
+  var MONTHS = {Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11};
+  function parseTcDate(s){
+    if(!s) return null;
+    var m = s.match(/(\d{1,2})-([A-Za-z]{3})-(\d{4})/);
+    if(!m) return null;
+    return new Date(Date.UTC(+m[3], MONTHS[m[2]], +m[1]));
+  }
+  function esc(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  function extractText(r){
+    if(r==null) return '';
+    if(typeof r==='string') return r;
+    if(typeof r.text==='string') return r.text;
+    if(Array.isArray(r.content)) return r.content.map(function(c){ return (c&&typeof c.text==='string')?c.text:(typeof c==='string'?c:''); }).join('\n');
+    if(typeof r.content==='string') return r.content;
+    if(r.structuredContent){ try { return JSON.stringify(r.structuredContent); } catch(e){} }
+    try { return JSON.stringify(r); } catch(e){ return ''; }
+  }
+  async function callTool(name, args){
+    if(!(window.cowork && window.cowork.callMcpTool)) throw new Error('no-bridge');
+    var r = await window.cowork.callMcpTool(name, args);
+    if(r && r.isError) throw new Error(extractText(r) || 'tool error');
+    return extractText(r);
+  }
+
+  function prop(block, key){
+    var re = new RegExp('\\|\\s*'+key.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s*\\|\\s*([^|]*?)\\s*\\|');
+    var m = block.match(re);
+    return m ? m[1].trim() : '';
+  }
+  // split relations/structure output into blocks beginning with "## "
+  function blocks(text){
+    var parts = text.split(/\n##\s+/).slice(1);
+    return parts.map(function(p){
+      var headEnd = p.indexOf('\n');
+      var header = (headEnd<0? p : p.slice(0,headEnd)).trim();
+      var idm = header.match(/^([A-Za-z0-9\-]+)\/([A-Za-z0-9]+)/);
+      var qm = header.match(/Quantity:\s*(\d+)/);
+      return {
+        id: idm? idm[1] : header,
+        rev: idm? idm[2] : '',
+        qty: qm? +qm[1] : null,
+        title: prop(p,'Title') || prop(p,'Description'),
+        type: prop(p,'Object Type'),
+        status: prop(p,'ReleaseStatusListId'),
+        released: prop(p,'DateReleased'),
+        system: prop(p,'System'),
+        subsystem: prop(p,'Subsystem'),
+        relation: prop(p,'RelationType')
+      };
+    });
+  }
+  function statusPill(s){
+    var n = (s||'').toLowerCase();
+    if(n.indexOf('obsolete')>=0) return '<span class="pill p-ob">Obsolete</span>';
+    if(n==='released' || n.indexOf('d3')>=0 || n.indexOf('d1')>=0) return '<span class="pill p-rel">'+esc(s)+'</span>';
+    if(!s || s==='N/A') return '<span class="pill p-iw">In work</span>';
+    return '<span class="pill p-iw">'+esc(s)+'</span>';
+  }
+
+  var out = document.getElementById('out');
+  function setStatus(html){ out.innerHTML = '<div class="status">'+html+'</div>'; }
+
+  function buildPrompt(part, config, sn, since, bom){
+    var appl = config;
+    if(config==='Specific SN' && sn) appl='serial number '+sn;
+    else if(sn) appl=config+' (serial '+sn+')';
+    var p='Use the amm-document-finder skill. Part: '+part+'. Applicability: '+appl+'. ';
+    p+= bom ? 'Include the BOM child parts. ' : 'This part only. ';
+    if(since) p+='Flag any change notices released after '+since+' as new since last authored. ';
+    p+='Show the visibility alerts first.';
+    return p;
+  }
+  function fallback(part, config, sn, since, bom, why){
+    var p = buildPrompt(part, config, sn, since, bom);
+    out.innerHTML =
+      '<div class="pkg"><h2>Run it in chat</h2>'+
+      '<div class="meta">'+esc(why)+' Copy this into the Cowork chat and the skill will run live:</div>'+
+      '<div class="fallback"><textarea id="fbtext" readonly>'+esc(p)+'</textarea>'+
+      '<button class="copybtn" id="copyb">Copy prompt</button></div></div>';
+    document.getElementById('copyb').addEventListener('click', function(){
+      var t=document.getElementById('fbtext'); t.select();
+      try{ navigator.clipboard.writeText(t.value); this.textContent='Copied'; }catch(e){ this.textContent='Select + copy'; }
+    });
+  }
+
+  function looksLikeId(s){ return /[A-Za-z]{1,4}[-]?\d{3,}/.test(s) && /\d/.test(s); }
+
+  async function resolve(input){
+    if(looksLikeId(input)){
+      var t = await callTool('mcp__teamcenter__get_item_basics', {itemId: input, numRevisions: -1});
+      if(/Not Found/i.test(t) && !/### Revision/.test(t)) return {error:'Part '+input+' was not found in Teamcenter.'};
+      return {id: input, basics: t};
+    }
+    var s = await callTool('mcp__teamcenter__search_items', {name: '*'+input+'*', maxResults: 25});
+    var rows = [];
+    s.split('\n').forEach(function(ln){
+      if(!ln.trim().startsWith('|')) return;
+      var c = ln.split('|').slice(1,-1).map(function(x){return x.trim();});
+      if(c.length>=5 && /^\d+$/.test(c[0])) rows.push({id:c[1], rev:c[2], name:c[3], type:c[4]});
+    });
+    if(rows.length===0) return {error:'No parts found matching "'+input+'".'};
+    return {candidates: rows};
+  }
+
+  async function run(part, config, sn, since, bom){
+    setStatus('<span class="spin"></span>Querying Teamcenter for '+esc(part)+'…');
+    var sinceDate = since ? new Date(since+'T00:00:00Z') : null;
+    try {
+      var res = await resolve(part);
+      if(res.error){ setStatus(esc(res.error)); return; }
+      if(res.candidates){
+        var h = '<div class="pkg"><h2>Multiple parts match "'+esc(part)+'"</h2><div class="meta">Pick the one to build the package for:</div><div class="candidates">';
+        res.candidates.forEach(function(r){
+          h += '<button data-id="'+esc(r.id)+'"><b style="font-weight:500">'+esc(r.id)+'</b> — '+esc(r.name)+' <span style="color:var(--gray)">('+esc(r.type)+')</span></button>';
+        });
+        h += '</div></div>';
+        out.innerHTML = h;
+        out.querySelectorAll('.candidates button').forEach(function(b){
+          b.addEventListener('click', function(){ run(b.getAttribute('data-id'), config, sn, since, bom); });
+        });
+        return;
+      }
+      var id = res.id;
+      var basics = res.basics || await callTool('mcp__teamcenter__get_item_basics', {itemId:id, numRevisions:-1});
+
+      setStatus('<span class="spin"></span>Reading documents and change notices…');
+      var primaryT = await callTool('mcp__teamcenter__get_item_relations', {itemId:id, mode:'Primary'});
+      var secondaryT = await callTool('mcp__teamcenter__get_item_relations', {itemId:id, mode:'Secondary'});
+      var structT = bom ? await callTool('mcp__teamcenter__get_item_structure', {itemId:id}) : '';
+
+      var pr = /No structure/i.test(primaryT) ? [] : blocks(primaryT);
+      var docs = pr.filter(function(b){ return /Technical Document/i.test(b.type); });
+      var sc = /No structure/i.test(secondaryT) ? [] : blocks(secondaryT);
+      var cns = sc.filter(function(b){ return /Change Notice/i.test(b.type); });
+      var successors = sc.filter(function(b){ return /Mechanical Part/i.test(b.type) && b.id!==id; });
+      var kids = (bom && !/No structure/i.test(structT)) ? blocks(structT) : [];
+
+      cns.forEach(function(c){ c.d = parseTcDate(c.released); });
+      cns.sort(function(a,b){ return (b.d?b.d.getTime():0)-(a.d?a.d.getTime():0); });
+
+      var relCns = cns.filter(function(c){ return /released/i.test(c.status); });
+      var newCns = sinceDate ? relCns.filter(function(c){ return c.d && c.d > sinceDate; }) : [];
+      var obsDocs = docs.filter(function(d){ return /obsolete/i.test(d.status); });
+
+      // header info from basics latest revision
+      var brev = basics.split(/###\s+Revision:/).slice(1);
+      var latest = brev.length ? brev[brev.length-1] : basics;
+      var title = prop(latest,'Title') || prop(latest,'Description') || id;
+      var system = prop(latest,'System'), subsystem = prop(latest,'Subsystem');
+
+      var h = '<div class="pkg">';
+      h += '<h2>'+esc(id)+' — '+esc(title)+'</h2>';
+      h += '<div class="meta">Applicability requested: <b style="font-weight:500">'+esc(config==='Specific SN'&&sn?('SN '+sn):config)+'</b>'+(sn&&config!=='Specific SN'?(' (serial '+esc(sn)+')'):'')+'</div>';
+      h += '<div class="meta">System: '+esc(system||'—')+' · Subsystem: '+esc(subsystem||'—')+'</div>';
+
+      if(relCns.length || obsDocs.length){
+        h += '<h2>⚠ Visibility alerts</h2>';
+        newCns.forEach(function(c){
+          h += '<div class="alert a-red"><b>NEW since '+esc(since)+' — '+esc(c.id)+'</b> "'+esc(c.title)+'" released '+esc(c.released)+'. Review before finalizing.</div>';
+        });
+        relCns.filter(function(c){return newCns.indexOf(c)<0;}).forEach(function(c){
+          h += '<div class="alert a-amber"><b>'+esc(c.id)+'</b> "'+esc(c.title)+'" — released '+esc(c.released)+' ('+esc(c.relation||'related')+').</div>';
+        });
+        obsDocs.forEach(function(d){
+          h += '<div class="alert a-amber"><b>Obsolete spec linked: '+esc(d.id)+'/'+esc(d.rev)+'</b> "'+esc(d.title)+'". Do not cite — find the released revision.</div>';
+        });
+        if(successors.length) successors.forEach(function(s){
+          h += '<div class="alert a-amber"><b>Possible successor part: '+esc(s.id)+'</b> "'+esc(s.title)+'" ('+esc(s.status||'not released')+'). A replacement may be in work.</div>';
+        });
+      }
+
+      h += '<h2>Change notices ('+cns.length+')</h2>';
+      if(cns.length){
+        h += '<table><tr><th>CN</th><th>Title</th><th>Status</th><th>Released</th><th>Relation</th></tr>';
+        cns.forEach(function(c){ h += '<tr><td><b style="font-weight:500">'+esc(c.id)+'</b></td><td>'+esc(c.title)+'</td><td>'+statusPill(c.status)+'</td><td>'+esc(c.released||'—')+'</td><td style="color:var(--gray-d);font-size:12px">'+esc(c.relation||'')+'</td></tr>'; });
+        h += '</table>';
+      } else { h += '<div class="meta">None linked.</div>'; }
+
+      h += '<h2>Governing documents ('+docs.length+')</h2>';
+      if(docs.length){
+        h += '<table><tr><th>Doc</th><th>Rev</th><th>Title</th><th>Status</th></tr>';
+        docs.forEach(function(d){ h += '<tr><td><b style="font-weight:500">'+esc(d.id)+'</b></td><td>'+esc(d.rev)+'</td><td>'+esc(d.title)+'</td><td>'+statusPill(d.status)+'</td></tr>'; });
+        h += '</table>';
+      } else { h += '<div class="meta">No specifications linked directly to this part. Specs likely attach at the parent assembly or subsystem level.</div>'; }
+
+      if(bom){
+        h += '<h2>BOM parts ('+kids.length+')</h2>';
+        if(kids.length){
+          h += '<table><tr><th>Part</th><th>Title</th><th>Qty</th><th>Status</th></tr>';
+          kids.forEach(function(k){ h += '<tr><td><b style="font-weight:500">'+esc(k.id)+'</b></td><td>'+esc(k.title)+'</td><td>'+(k.qty==null?'—':k.qty)+(k.qty===0?' <span style="color:var(--gray);font-size:11px">(not on config)</span>':'')+'</td><td>'+statusPill(k.status)+'</td></tr>'; });
+          h += '</table>';
+        } else { h += '<div class="meta">No child structure returned.</div>'; }
+      }
+
+      h += '<div class="meta" style="margin-top:14px">Revisions: '+brev.length+' · pulled live '+new Date().toLocaleString()+'</div>';
+      h += '</div>';
+      out.innerHTML = h;
+    } catch(e){
+      var why = (e && e.message==='no-bridge')
+        ? 'This page can’t reach the Teamcenter connector directly.'
+        : 'Couldn’t complete the live lookup ('+esc((e&&e.message)||'error')+').';
+      fallback(part, config, sn, since, bom, why);
+    }
+  }
+
+  function go(part, config){
+    var sn=document.getElementById('sn').value.trim();
+    var since=document.getElementById('since').value;
+    var bom=document.getElementById('bom').checked;
+    if(!part){ document.getElementById('part').focus(); document.getElementById('part').style.borderColor='var(--red)'; return; }
+    run(part, config, sn, since, bom);
+  }
+  document.getElementById('go').addEventListener('click', function(){ go(document.getElementById('part').value.trim(), cfg); });
+  document.getElementById('part').addEventListener('keydown', function(e){ if(e.key==='Enter') go(this.value.trim(), cfg); });
+  document.querySelectorAll('.exb').forEach(function(b){
+    b.addEventListener('click', function(){
+      document.getElementById('part').value=b.getAttribute('data-part');
+      var c=b.getAttribute('data-cfg'); cfg=c;
+      seg.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x.getAttribute('data-cfg')===c); });
+      go(b.getAttribute('data-part'), c);
+    });
+  });
+})();
+</script>
+</body>
+</html>
